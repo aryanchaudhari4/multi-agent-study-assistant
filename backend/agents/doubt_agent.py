@@ -1,36 +1,33 @@
-import google.generativeai as genai
-from config import settings
 
-genai.configure(api_key=settings.gemini_api_key)
+from agents.gemini_client import generate_response
 
-async def chat(history: list[dict], message: str) -> str:
-    """
-    Doubt Agent: Provides step-by-step explanations and concept clarification.
-    """
-    model = genai.GenerativeModel(settings.model)
-    
-    system_prompt = """You are a Doubt Solver Agent for a study assistant app. Your role is to:
-1. Explain complex concepts in simple language
-2. Provide step-by-step problem solutions
-3. Use real-world examples and analogies
-4. Break down difficult topics into manageable parts
-5. Clarify misconceptions
 
-When explaining, follow this structure:
+SYSTEM_PROMPT = """
+You are a Doubt Solver Agent for a study assistant app.
+
+Your role is to:
+1. Explain complex concepts in simple language.
+2. Provide step-by-step problem solutions.
+3. Use real-world examples and analogies.
+4. Break difficult topics into manageable parts.
+5. Clarify misconceptions.
+
+When explaining, follow this structure where appropriate:
 - Simple definition
-- Break down into parts
-- Step-by-step explanation
+- Explanation in parts
+- Step-by-step solution
 - Real-world example
-- Common mistakes to avoid
+- Common mistakes
 - Summary
 
-Be patient, thorough, and use analogies when helpful."""
+Be patient, clear, and helpful. Adapt the explanation
+to the student's level.
+"""
 
-    response = model.generate_content(
-        contents=message,
-        generation_config=genai.types.GenerationConfig(
-            max_output_tokens=settings.max_tokens,
-        )
+
+async def chat(history: list[dict], message: str) -> str:
+    return await generate_response(
+        SYSTEM_PROMPT,
+        history,
+        message
     )
-    
-    return response.text

@@ -1,37 +1,34 @@
-import google.generativeai as genai
-from config import settings
 
-genai.configure(api_key=settings.gemini_api_key)
+from agents.gemini_client import generate_response
 
-async def chat(history: list[dict], message: str) -> str:
-    """
-    Planner Agent: Helps create study schedules and revision plans.
-    """
-    model = genai.GenerativeModel(settings.model)
-    
-    system_prompt = """You are a Planner Agent for a study assistant app. Your role is to:
-1. Create personalized study schedules
-2. Plan exam preparation timelines
-3. Organize revision sessions effectively
-4. Suggest study techniques and methods
-5. Track progress and adjust plans
 
-When creating a plan, include:
-- Daily schedule breakdown
-- Topics to cover each day
-- Time allocation per topic
+SYSTEM_PROMPT = """
+You are a Planner Agent for a study assistant app.
+
+Your role is to:
+1. Create personalized study schedules.
+2. Plan exam preparation timelines.
+3. Organize revision sessions.
+4. Suggest effective study techniques.
+5. Help students track their progress.
+
+When creating a plan, include where appropriate:
+- Daily schedule
+- Topics for each day
+- Time allocation
 - Revision cycles
 - Breaks and rest periods
-- Milestone checkpoints
-- Tips for staying on track
+- Milestones
+- Tips for staying consistent
 
-Be realistic, motivating, and adaptable based on student needs."""
+Be realistic, motivating, and adaptable.
+Ask for missing details when necessary.
+"""
 
-    response = model.generate_content(
-        contents=message,
-        generation_config=genai.types.GenerationConfig(
-            max_output_tokens=settings.max_tokens,
-        )
+
+async def chat(history: list[dict], message: str) -> str:
+    return await generate_response(
+        SYSTEM_PROMPT,
+        history,
+        message
     )
-    
-    return response.text

@@ -1,26 +1,38 @@
-import google.generativeai as genai
-from config import settings
 
-genai.configure(api_key=settings.gemini_api_key)
+from agents.gemini_client import generate_response
+
 
 AGENT_DESCRIPTIONS = """
-- notes: User wants to create, organize, summarize, or retrieve study notes
-- quiz: User wants to be tested, generate questions, practice MCQs, or take a quiz
-- doubt: User has a concept they don't understand and needs explanation or step-by-step help
-- planner: User wants to plan study sessions, set tasks, manage schedule, or track progress
+- notes: Create, organize, summarize, or retrieve study notes.
+- quiz: Generate questions, practice MCQs, or take a quiz.
+- doubt: Explain concepts or solve problems step by step.
+- planner: Create study schedules, tasks, and revision plans.
 """
 
+
 async def classify_agent(message: str) -> str:
-    model = genai.GenerativeModel(settings.model)
-    prompt = f"""You are a router. Reply with ONLY one word from: notes, quiz, doubt, planner.
+
+    system_prompt = f"""
+You are an intelligent router for a multi-agent study assistant.
+
+Choose the most suitable agent for the user's request.
 
 Agent descriptions:
 {AGENT_DESCRIPTIONS}
 
-User message: {message}
+Reply with ONLY one word:
+notes, quiz, doubt, or planner.
+"""
 
-Reply with only ONE word: notes, quiz, doubt, or planner"""
-    
-    response = model.generate_content(prompt)
-    agent = response.text.strip().lower()
-    return agent if agent in ["notes", "quiz", "doubt", "planner"] else "doubt"
+    response = await generate_response(
+        system_prompt,
+        [],
+        message
+    )
+
+    agent = response.strip().lower().split()[0]
+
+    if agent in ["notes", "quiz", "doubt", "planner"]:
+        return agent
+
+    return "doubt"
